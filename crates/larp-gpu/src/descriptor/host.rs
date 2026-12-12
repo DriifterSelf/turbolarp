@@ -3478,7 +3478,22 @@ fn buffer_srv_on(
         () if stride > 0 => u64::from(stride),
         () => crate::resource::element(desc.Format.0 as u32).map_or(0, |e| e.0),
     };
-    crate::byteviews::srv(&host.device, on_grid.as_ref().unwrap_or(&shadow.buffer), &desc, bytes, at);
+let view_bytes = u64::from(first)
+    .checked_add(u64::from(count))
+    .and_then(|end| end.checked_mul(bytes));
+match view_bytes {
+    Some(total) if bytes > 0 && width > 0 && total <= width => {}
+    _ => {
+        once!(
+            first,
+            count,
+            bytes,
+            width,
+            "buffer srv: byte range exceeds host width, left null"
+        );
+        return None;
+    }
+}    crate::byteviews::srv(&host.device, on_grid.as_ref().unwrap_or(&shadow.buffer), &desc, bytes, at);
     #[cfg(feature = "diagnostics")]
     made_how(
         false,
